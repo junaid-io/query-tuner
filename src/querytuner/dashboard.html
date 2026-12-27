@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>querytuner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23222220'/%3E%3Cg fill='%236b6b66'%3E%3Cpath d='M13 6h6v6h-6zM20 6h6v6h-6zM6 13h6v6H6zM13 13h6v6h-6zM20 13h6v6h-6zM6 20h6v6H6zM13 20h6v6h-6zM20 20h6v6h-6z'/%3E%3C/g%3E%3Cpath d='M6 6h6v6H6z' fill='%23f4ff80'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: "Familjen Grotesk"; src: url("__FONT_DISPLAY__") format("woff2"); font-weight: 400 700; }
+@font-face { font-family: "Geist Mono"; src: url("__FONT_MONO__") format("woff2"); font-weight: 100 900; }
+:root {
+  color-scheme: light dark;
+  --frame: #ebebe6; --paper: #f6f6f3; --raised: #ffffff; --rule: #cfcfc9; --ink: #222220; --body: #3d3d38; --muted: #66665f;
+  --button: #222220; --on-button: #f6f6f3; --cap: #3d3d38; --mark: rgb(244 255 128 / .85); --hatch: rgb(108 103 96 / .13);
+  --good: #17691f; --bad: #a92a22; --unread: #dcdcd5; --rules: #8b8b83;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --display: "Familjen Grotesk", "Segoe UI", system-ui, sans-serif;
+  --text: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --code: "Geist Mono", "Cascadia Code", Consolas, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --frame: #191917; --paper: #222220; --raised: #2b2b28; --rule: #44443e; --ink: #f1f1ec; --body: #d5d5ce; --muted: #a3a39b;
+    --button: #f1f1ec; --on-button: #222220; --cap: #cfcfc9; --mark: rgb(196 210 60 / .3); --hatch: rgb(255 255 240 / .06);
+    --good: #6fd07a; --bad: #ff928a; --unread: #3a3a35; --rules: #96968e;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--frame); color: var(--body); font: 14.5px/1.55 var(--text); }
+h1, h2, h3, p, ul, ol, pre, table, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+h2, h3 { font-family: var(--display); font-weight: 600; color: var(--ink); line-height: 1.25; }
+h2 { font-size: 21px; }
+h3 { font-size: 17px; }
+strong, b, dt, th { color: var(--ink); font-weight: 600; }
+.mono { font: 12px/1.5 var(--code); color: var(--muted); }
+.note { color: var(--muted); }
+
+.button { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 2px; padding: 3px 11px; cursor: pointer; box-shadow: 0 3px 6px rgb(0 0 0 / .05); }
+.button:hover { border-color: var(--ink); }
+.button.main { background: var(--button); border-color: var(--button); color: var(--on-button); }
+.button:disabled { opacity: .45; cursor: default; }
+.button kbd { font: 11.5px/18px var(--code); min-width: 20px; padding: 0 5px; text-align: center; border-radius: 1px; background: var(--cap); color: var(--on-button); margin-right: -7px; }
+.link { background: none; border: 0; padding: 0; font: 12px/1.6 var(--code); color: var(--body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--ink); text-decoration-thickness: 2px; }
+select, input:not([type="checkbox"]) { width: 100%; border: 1px solid var(--rule); background: var(--raised); color: var(--ink); border-radius: 2px; padding: 5px 9px; min-height: 32px; }
+
+.bar { display: grid; grid-template-columns: 240px 1fr auto; border-bottom: 1px solid var(--rule); position: sticky; top: 0; z-index: 3; background: var(--frame); }
+.bar > * { padding: 0 18px; min-height: 56px; display: flex; align-items: center; gap: 10px; }
+.bar > * + * { border-left: 1px solid var(--rule); }
+.brand { font: 700 21px/1 var(--display); color: var(--ink); }
+.brand svg { width: 21px; height: 21px; flex: none; }
+.bar nav { gap: 26px; }
+.bar nav a { color: var(--muted); text-decoration: none; line-height: 56px; border-bottom: 2px solid transparent; }
+.bar nav a:hover { color: var(--ink); }
+.bar nav a[aria-current] { color: var(--ink); border-bottom-color: var(--ink); }
+
+.demo { padding: 9px 18px; border-bottom: 1px solid var(--rule); background: var(--paper); color: var(--body); }
+.demo span { font: 600 14.5px/1.5 var(--display); color: var(--ink); background: linear-gradient(var(--mark), var(--mark)); padding: 1px 7px; margin-right: 6px; }
+.demo a { color: var(--ink); text-underline-offset: 3px; }
+a.button { text-decoration: none; }
+
+.shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100dvh - 57px); }
+.side { border-right: 1px solid var(--rule); }
+.side section { padding: 16px 18px 20px; border-bottom: 1px solid var(--rule); }
+.side .head { margin-bottom: 8px; }
+.side h2 { font: 600 14px/1.4 var(--text); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.runs button { display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 6px 8px; text-align: left; background: none; border: 0; border-radius: 2px; cursor: pointer; overflow-wrap: anywhere; line-height: 1.4; }
+.runs button:hover { background: var(--paper); }
+.runs button[aria-current] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+.runs .mono, .keys .mono { display: block; }
+.keys li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 4px 0; }
+.view { background: var(--paper); min-width: 0; }
+
+.job { background: var(--frame); padding: 14px 32px; border-bottom: 1px solid var(--rule); }
+.job-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.job progress { width: 180px; height: 8px; accent-color: var(--ink); }
+.job pre { margin-top: 10px; max-height: 160px; overflow: auto; font: 12px/1.6 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.hero { padding: 28px 32px; background: repeating-linear-gradient(315deg, transparent 0 3px, var(--hatch) 3px 4px); border-bottom: 1px solid var(--rule); }
+.framed { position: relative; background: var(--paper); border: 1px solid var(--rule); padding: 30px 32px 28px; }
+.framed::before, .framed::after { content: ""; position: absolute; inset: -1px; pointer-events: none; background:
+  linear-gradient(var(--ink) 0 0) 0 0 / 9px 1px, linear-gradient(var(--ink) 0 0) 0 0 / 1px 9px,
+  linear-gradient(var(--ink) 0 0) 100% 0 / 9px 1px, linear-gradient(var(--ink) 0 0) 100% 0 / 1px 9px; background-repeat: no-repeat; }
+.framed::after { transform: scaleY(-1); }
+.headline { font: 500 clamp(25px, 3vw, 39px)/1.2 var(--display); color: var(--ink); max-width: 25em; text-wrap: balance; }
+.headline span { background: linear-gradient(transparent 52%, var(--mark) 52% 94%, transparent 94%); -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 .12em; margin: 0 -.12em; }
+.models { margin-top: 22px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.models th, .models td { text-align: right; padding: 6px 0 6px 30px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.models th { font: 12px/1.5 var(--code); color: var(--muted); }
+.models th:first-child, .models td:first-child { text-align: left; padding-left: 0; }
+.scroll { overflow-x: auto; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: var(--c); flex: none; }
+
+.board { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); }
+.chart { padding: 26px 32px 40px; position: sticky; top: 57px; align-self: start; }
+.detail { padding: 26px 32px 48px; border-left: 1px solid var(--rule); }
+.chart .head, .detail > .head { margin-bottom: 14px; }
+.detail h3 { margin: 28px 0 10px; }
+.row, .axis { display: grid; grid-template-columns: 132px minmax(0, 1fr) 52px; align-items: center; column-gap: 14px; }
+.axis { color: var(--muted); font: 12px/1 var(--code); height: 22px; padding: 0 8px; }
+.axis .plot span { position: absolute; transform: translateX(-50%); }
+.row { width: 100%; background: none; border: 0; border-radius: 2px; padding: 0 8px; text-align: left; cursor: pointer; }
+.row:hover { background: var(--frame); }
+.row[aria-pressed="true"] { background: var(--frame); box-shadow: inset 2px 0 0 var(--ink); color: var(--ink); }
+.row .name { overflow-wrap: anywhere; }
+.row .best { text-align: right; font: 13px/1 var(--code); }
+.plot { position: relative; display: block; height: 100%; margin-right: 8px; }
+.row .plot { padding: 9px 0; }
+.lane { position: relative; display: block; height: 14px; }
+.lane i { position: absolute; left: 0; top: 6px; height: 2px; background: var(--c); }
+.lane b { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--c); }
+.lane b.none { background: var(--paper); border: 2px solid var(--c); }
+.lane em { position: absolute; left: 10px; top: -2px; font: 12px/18px var(--code); color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 12px; }
+.hollow { background: none; border: 2px solid var(--muted); }
+.matrix { width: 100%; border-collapse: collapse; }
+.matrix th, .matrix td { text-align: left; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.matrix thead th { font: 12px/1.5 var(--code); color: var(--muted); }
+.tip { position: fixed; z-index: 5; pointer-events: none; background: var(--button); color: var(--on-button); border-radius: 2px; padding: 8px 12px; font-size: 13px; max-width: 340px; }
+.tip strong { color: inherit; }
+.tip div { display: flex; gap: 14px; justify-content: space-between; }
+
+pre.sql { background: var(--raised); border: 1px solid var(--rule); border-radius: 2px; padding: 12px 14px; font: 12.5px/1.6 var(--code); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.tabs button { border: 1px solid var(--rule); background: none; border-radius: 2px; padding: 3px 10px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--raised); border-color: var(--ink); color: var(--ink); }
+.outcome { font: 600 25px/1.25 var(--display); color: var(--ink); margin-top: 20px; }
+.granules { display: block; width: 100%; height: auto; margin: 14px 0 6px; }
+.granules .on { fill: var(--ink); }
+.granules .off { fill: var(--unread); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 24px; margin-top: 14px; font-variant-numeric: tabular-nums; }
+.facts dt { color: var(--muted); font-weight: 400; }
+.summary { margin-top: 16px; max-width: 64ch; }
+.tests li { border-top: 1px solid var(--rule); padding: 10px 0; }
+.tests .line { display: flex; flex-wrap: wrap; gap: 2px 14px; justify-content: space-between; color: var(--ink); }
+.ok { color: var(--good); } .no { color: var(--bad); }
+.tests p { max-width: 64ch; overflow-wrap: anywhere; }
+.tests details { margin-top: 4px; }
+summary { cursor: pointer; font: 12px/1.6 var(--code); }
+.tests pre { margin-top: 8px; }
+.empty p + .button { margin-top: 20px; }
+.empty .headline + p { margin-top: 14px; max-width: 60ch; }
+
+.about .block { padding: 34px 32px 38px; border-bottom: 1px solid var(--rule); }
+.about .block > p { max-width: 68ch; margin-top: 10px; }
+.about .hero .headline + p { margin-top: 16px; max-width: 62ch; font-size: 16px; }
+.cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border: 1px solid var(--rule); margin-top: 20px; background: var(--rule); gap: 1px; }
+.cells > * { background: var(--paper); padding: 16px 18px 18px; }
+.cells h3 { font-size: 16px; margin-bottom: 6px; }
+.cells .step { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--rule); font: 12px/1 var(--code); color: var(--ink); margin-bottom: 14px; background: var(--raised); }
+.cells .you { background: repeating-linear-gradient(315deg, var(--paper) 0 3px, transparent 3px 4px), linear-gradient(var(--hatch), var(--hatch)), var(--paper); }
+.cells pre { margin-top: 10px; font: 12px/1.5 var(--code); color: var(--ink); white-space: pre-wrap; }
+.about .matrix { margin-top: 18px; max-width: 860px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--rule); }
+.two .block { border-bottom: 0; }
+.two .block + .block { border-left: 1px solid var(--rule); }
+.points { margin-top: 12px; max-width: 62ch; }
+.points li { padding: 7px 0 7px 20px; position: relative; }
+.points li::before { content: ""; position: absolute; left: 0; top: 14px; width: 7px; height: 7px; background: var(--ink); }
+
+dialog { border: 1px solid var(--rule); border-radius: 2px; background: var(--paper); color: var(--body); padding: 26px 28px; width: min(680px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+dialog.small { width: min(480px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgb(20 20 18 / .55); }
+fieldset { border: 0; padding: 0; margin: 20px 0 0; min-width: 0; }
+legend { font: 600 16px/1.3 var(--display); color: var(--ink); padding: 0; margin-bottom: 6px; }
+.group { display: grid; grid-template-columns: 112px 1fr; gap: 2px 14px; border-top: 1px solid var(--rule); padding: 8px 0; }
+.group > div:first-child { padding-top: 3px; overflow-wrap: anywhere; }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 0 14px; }
+.checks label { display: flex; align-items: center; gap: 8px; padding: 3px 0; min-width: 0; overflow-wrap: anywhere; }
+.checks label:has(:disabled) { color: var(--muted); }
+input[type="checkbox"] { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; flex: none; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin-top: 16px; }
+.field { display: grid; gap: 4px; margin-top: 16px; }
+.pair .field { margin-top: 0; }
+.field > span:first-child { color: var(--ink); }
+.with { display: flex; gap: 8px; }
+.with .button { flex: none; }
+.warn { margin-top: 18px; padding: 10px 14px; border: 1px solid var(--rule); background: linear-gradient(var(--mark), var(--mark)) 0 0 / 5px 100% no-repeat, var(--raised); }
+.problem { margin-top: 14px; color: var(--bad); overflow-wrap: anywhere; }
+.end { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.end .left { margin-right: auto; }
+
+@media (max-width: 1180px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .chart { position: static; }
+  .detail { border-left: 0; border-top: 1px solid var(--rule); }
+}
+@media (max-width: 960px) { .cells { grid-template-columns: 1fr 1fr; } .cells > :last-child:nth-child(odd) { grid-column: 1 / -1; } .two { grid-template-columns: 1fr; } .two .block + .block { border-left: 0; border-top: 1px solid var(--rule); } }
+@media (max-width: 760px) {
+  .bar { grid-template-columns: 1fr auto; }
+  .bar nav { grid-row: 2; grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule); min-height: 44px; }
+  .bar nav a { line-height: 42px; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { border-right: 0; order: 2; border-top: 1px solid var(--rule); }
+  .hero { padding: 16px; } .framed { padding: 22px 18px; }
+  .job, .chart, .detail, .about .block { padding-left: 16px; padding-right: 16px; }
+  .row, .axis { grid-template-columns: 104px minmax(0, 1fr) 46px; column-gap: 10px; }
+  .models th, .models td { padding-left: 14px; }
+  .models td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 118px; }
+}
+@media (max-width: 520px) { .cells, .pair, .group { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><svg viewBox="0 0 21 21" aria-hidden="true"><g fill="currentColor"><rect width="6" height="6"/><g opacity=".28"><rect x="7.5" width="6" height="6"/><rect x="15" width="6" height="6"/><rect y="7.5" width="6" height="6"/><rect x="7.5" y="7.5" width="6" height="6"/><rect x="15" y="7.5" width="6" height="6"/><rect y="15" width="6" height="6"/><rect x="7.5" y="15" width="6" height="6"/><rect x="15" y="15" width="6" height="6"/></g></g></svg><h1 style="font:inherit">querytuner</h1></div>
+  <nav aria-label="Pages"><a href="#results">Results</a><a href="#about">About</a></nav>
+  <div id="actions" hidden><button class="button main" id="new">New run <kbd aria-hidden="true">N</kbd></button></div>
+  <div id="source" hidden><a class="button main" id="repo">View on GitHub</a></div>
+</header>
+<p class="demo" id="demo" hidden><span>Demo</span> A read-only copy with saved results from a real run on made-up data. To start runs, compare AI models and tune your own queries, <a id="install">install querytuner</a>.</p>
+<div class="shell">
+<aside class="side" aria-label="Runs and keys">
+  <section><div class="head"><h2>Table</h2></div><p class="mono" id="table"></p></section>
+  <section><div class="head"><h2>Runs</h2></div><ul class="runs" id="runs"></ul></section>
+  <section id="keys-section" hidden><div class="head"><h2>API keys</h2></div><ul class="keys" id="keys"></ul>
+    <button class="link" id="add-model" style="margin-top:12px">Add a model</button></section>
+</aside>
+<main class="view">
+<div id="page-results">
+  <section class="job" id="job" aria-label="Current run" hidden>
+    <div class="job-line">
+      <strong id="job-status" role="status"></strong>
+      <progress id="job-progress" aria-label="Queries finished"></progress>
+      <button class="button" id="stop">Stop run</button>
+      <button class="link" id="job-hide">Hide</button>
+    </div>
+    <pre id="job-log" tabindex="0" aria-label="Output"></pre>
+  </section>
+  <section class="hero empty" id="empty" hidden><div class="framed">
+    <p class="headline"><span>No results yet</span></p>
+    <p>Start with the rules-only baseline. It is free, needs no API key and takes a few minutes. Every model is compared against it.</p>
+    <button class="button main" id="first">New run</button>
+  </div></section>
+  <div id="content" hidden>
+    <section class="hero"><div class="framed">
+      <p class="headline"><span id="headline"></span></p>
+      <div class="scroll"><table class="models" id="models"></table></div>
+    </div></section>
+    <div class="board">
+      <section class="chart" aria-labelledby="chart-title">
+        <div class="head"><h2 id="chart-title">Speedup by query</h2><button class="link" id="view">Show as table</button></div>
+        <div id="chart"></div>
+      </section>
+      <section class="detail" id="detail"></section>
+    </div>
+  </div>
+</div>
+
+<article class="about" id="page-about" hidden>
+  <section class="hero"><div class="framed">
+    <h2 class="headline"><span>Faster ClickHouse queries, tested before you trust them</span></h2>
+    <p>querytuner takes a slow query and has an AI model look for a faster way to run it. Every idea is built on a copy of your table and measured. Only changes that are faster and return the same results are kept.</p>
+  </div></section>
+  <section class="block"><h2>How it works</h2>
+    <ol class="cells" style="--n:5">
+      <li><div class="step">1</div><h3>Copy the table</h3><p>Your table is only read. All the work happens on copies in a sandbox.</p></li>
+      <li><div class="step">2</div><h3>The model investigates</h3><p>It reads the query plan and column statistics, and can run its own queries on the copy.</p></li>
+      <li><div class="step">3</div><h3>It proposes a change</h3><p>The change is built on a second copy, and both versions are timed in turn.</p></li>
+      <li><div class="step">4</div><h3>Fixed checks decide</h3><p>Code accepts or rejects it, never the model. The model sees the measurements and tries again.</p></li>
+      <li class="you"><div class="step">5</div><h3>You apply it</h3><p>You get the SQL for the best change. querytuner never runs it on your table.</p></li>
+    </ol>
+  </section>
+  <section class="block"><h2>What a model can change</h2>
+    <p>ClickHouse stores rows in blocks of 8,192, called granules. A query is fast when it can skip most of them. Each of these helps it skip more or do less work.</p>
+    <div class="cells" style="--n:4">
+      <div><h3>Sorting key</h3><p>The order rows are stored in. Queries that filter on its first columns skip the most, but all queries share it.</p><pre>ORDER BY (tenant_id, ts)</pre></div>
+      <div><h3>Projection</h3><p>A hidden second copy with its own order, or with totals worked out in advance. Costs storage.</p><pre>SELECT * ORDER BY user_id</pre></div>
+      <div><h3>Skip index</h3><p>A small summary of each block that shows when it can be ignored.</p><pre>url TYPE bloom_filter</pre></div>
+      <div><h3>Rewrite</h3><p>The same question asked in a way ClickHouse can answer with less work.</p><pre>ts &gt;= '2026-02-01'</pre></div>
+    </div>
+  </section>
+  <section class="block"><h2>What a change must pass</h2>
+    <div class="scroll"><table class="matrix"><thead><tr><th scope="col">Check</th><th scope="col">What it catches</th></tr></thead><tbody>
+      <tr><td>Same results as the original query</td><td>Approximate or wrong rewrites</td></tr>
+      <tr><td>A rewrite is also right on a different set of rows</td><td>Answers copied from the data</td></tr>
+      <tr><td>At least 1.2x faster, and faster than the original's best run</td><td>Timing noise</td></tr>
+      <tr><td>The table grows to at most 2.5x its size</td><td>Speed bought with too much storage</td></tr>
+      <tr><td>No other query reads over 2x the rows, or gets clearly slower</td><td>Speeding up one query by slowing down another</td></tr>
+    </tbody></table></div>
+  </section>
+  <div class="two">
+    <section class="block"><h2>Reading the results</h2><ul class="points">
+      <li><b>Rules only</b> is a baseline with no AI. It tries textbook advice and faces the same checks. A model is worth paying for only if it beats it.</li>
+      <li><b>Mean speedup</b> is the geometric mean over all queries. A query with no accepted change counts as 1x.</li>
+      <li><b>Cost</b> is an estimate from list prices. It shows "unknown" for a model you added without prices.</li>
+      <li>Timings vary between runs and computers. Rows read do not, so trust those first.</li>
+    </ul></section>
+    <section class="block"><h2>What leaves your computer</h2><ul class="points">
+      <li>The query, the table's structure, column statistics and any rows the model asks to see go to that model's provider. With Ollama they stay here.</li>
+      <li>If Langfuse is on, each step is recorded there too.</li>
+      <li>API keys you add here stay in memory until you close the dashboard. They are never saved, and each one goes only to its own provider.</li>
+    </ul></section>
+  </div>
+  <section class="block"><h2>Limits</h2><p>It tunes one table at a time, without joins, and only plain MergeTree tables. It does not measure how much slower inserts become. A rewrite that passes is well tested, not proven, so read it before you use it.</p></section>
+</article>
+</main>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+
+<dialog id="dialog" aria-labelledby="dialog-title"><form method="dialog" id="form">
+  <h2 id="dialog-title">New run</h2>
+  <fieldset><legend>Compare</legend><div id="pick-models"></div>
+    <button type="button" class="link" id="add-from-run" style="margin-top:6px">Add a model that is not listed</button></fieldset>
+  <fieldset><legend>Queries</legend><div class="checks" id="pick-queries"></div>
+    <button type="button" class="link" id="all" style="margin-top:6px">Clear all</button></fieldset>
+  <div class="pair">
+    <label class="field"><span>Tests per query</span><input type="number" id="attempts" min="1" required></label>
+    <label class="field"><span>Reasoning effort</span><select id="effort"></select></label>
+  </div>
+  <p class="warn" id="cost" hidden></p>
+  <p class="note" id="langfuse" style="margin-top:14px"></p>
+  <p class="problem" id="problem" role="alert" hidden></p>
+  <div class="end"><button type="button" class="button" data-close>Cancel</button><button type="submit" class="button main" id="start">Start run</button></div>
+</form></dialog>
+
+<dialog id="key-dialog" class="small" aria-labelledby="key-title"><form method="dialog" id="key-form">
+  <h2 id="key-title"></h2>
+  <label class="field"><span>API key</span><input type="password" id="key-value" autocomplete="off" spellcheck="false" required></label>
+  <p class="note" id="key-note" style="margin-top:10px"></p>
+  <p class="problem" id="key-problem" role="alert" hidden></p>
+  <div class="end"><button type="button" class="link left" id="key-remove">Remove key</button><button type="button" class="button" data-close>Cancel</button><button type="submit" class="button main">Save key</button></div>
+</form></dialog>
+
+<dialog id="model-dialog" class="small" aria-labelledby="model-title"><form method="dialog" id="model-form">
+  <h2 id="model-title">Add a model</h2>
+  <label class="field"><span>Provider</span><select id="model-provider"></select></label>
+  <label class="field" id="model-url-field"><span>Address</span><input type="url" id="model-url" placeholder="https://example.com/v1"><span class="note">Any server that accepts OpenAI's Chat Completions format.</span></label>
+  <label class="field" id="model-key-field"><span>API key</span><input type="password" id="model-key" autocomplete="off" spellcheck="false"><span class="note" id="model-key-note"></span></label>
+  <div class="field"><label for="model-name"><span>Model ID</span></label><div class="with"><input id="model-name" list="model-names" autocomplete="off" spellcheck="false" required><button type="button" class="button" id="model-find">List models</button></div>
+    <datalist id="model-names"></datalist><span class="note" id="model-found" role="status">Write it as the provider does. The model has to support tools.</span></div>
+  <div class="pair">
+    <label class="field"><span>Input price</span><input type="number" id="price-in" min="0" step="any" placeholder="Optional"></label>
+    <label class="field"><span>Output price</span><input type="number" id="price-out" min="0" step="any" placeholder="Optional"></label>
+  </div>
+  <p class="note" style="margin-top:6px">US dollars per million tokens. Without them, the cost shows as unknown.</p>
+  <p class="problem" id="model-problem" role="alert" hidden></p>
+  <div class="end"><button type="button" class="button" data-close>Cancel</button><button type="submit" class="button main">Add model</button></div>
+</form></dialog>
+
+<script type="application/json" id="data">__QUERYTUNER_DATA__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("data").textContent);
+const live = data.live;
+const $ = (id) => document.getElementById(id);
+let runs = data.runs, job = live ? live.job : null;
+let models = live ? live.models : [], providers = live ? live.providers : [];
+let runId = runs.length ? runs[0].id : null, query = null, model = null, asTable = false, hiddenJob = null;
+const drawn = {};
+
+// Everything goes in as text, never as HTML: a model writes some of it.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "class") node.className = value;
+    else if (key === "style") for (const [k, v] of Object.entries(value)) node.style.setProperty(k, v);
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (value !== undefined && value !== false) node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...children.filter((child) => child !== null && child !== undefined));
+  return node;
+}
+
+const times = (n) => (n >= 100 ? n.toFixed(0) : n.toFixed(1)) + "x";
+const count = (n) => Math.round(n).toLocaleString("en-US");
+const bytes = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : n >= 1e3 ? (n / 1e3).toFixed(1) + " KB" : n + " B";
+const money = (n) => n === null || n === undefined ? "unknown" : n === 0 ? "free" : n < 0.01 ? "under $0.01" : "$" + n.toFixed(2);
+const span = (s) => s < 90 ? Math.round(s) + " s" : Math.round(s / 60) + " min";
+const when = (iso) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const run = () => runs.find((r) => r.id === runId) || runs[0];
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+const change = (text) => "a " + text.split(" + ").join(" and a ");
+
+const label = (id) => {
+  if (id === "heuristic") return "Rules only";
+  const known = models.find((m) => m.id === id);
+  return known ? known.label : (data.labels && data.labels[id]) || id;
+};
+// Colours go to the models of a run in order, so neighbours can always be told apart.
+const color = (id) => {
+  if (id === "heuristic") return "var(--rules)";
+  const place = run().summary.map((m) => m.model).filter((m) => m !== "heuristic").indexOf(id);
+  return place < 8 ? `var(--s${place + 1})` : "var(--muted)";
+};
+function headline(summary, going) {
+  if (going) return "This run is still going. Here are the results so far.";
+  const base = summary.find((m) => m.model === "heuristic");
+  const others = summary.filter((m) => m !== base).sort((a, b) => b.speedup - a.speedup);
+  const score = (m) => `improved ${m.improved} of ${m.queries} ${m.queries === 1 ? "query" : "queries"}, ${times(m.speedup)} faster on average`;
+  if (!others.length) return `The rules alone ${score(base)}. No AI model was part of this run.`;
+  const best = others[0];
+  if (!base) return `${label(best.model)} ${score(best)}.`;
+  const against = `The rules alone reached ${base.improved} and ${times(base.speedup)}.`;
+  return `${label(best.model)} ${score(best)}. ${against}`;
+}
+
+function drawModels(summary) {
+  const head = ["Tuned by", "Improved", "Mean speedup", "Tests", "Cost", "Time"].map((h) => el("th", { scope: "col" }, h));
+  const rows = summary.map((m) => el("tr", {},
+    el("td", {}, el("span", { class: "key", style: { "--c": color(m.model) } }), label(m.model)),
+    el("td", {}, `${m.improved} of ${m.queries}` + (m.errors ? `, ${plural(m.errors, "error")}` : "")),
+    el("td", {}, times(m.speedup)), el("td", {}, String(m.tests)), el("td", {}, money(m.cost_usd)), el("td", {}, span(m.seconds))));
+  $("models").replaceChildren(el("thead", {}, el("tr", {}, ...head)), el("tbody", {}, ...rows));
+}
+
+const outcome = (r) => !r ? "not run" : r.accepted ? `${times(r.speedup)}, ${r.best.change}` : r.error ? "stopped with an error" : "no change";
+
+function drawChart(current) {
+  const ids = current.summary.map((m) => m.model);
+  const queries = [...new Set(current.results.map((r) => r.query))];
+  const find = (q, m) => current.results.find((r) => r.query === q && r.model === m);
+  $("view").textContent = asTable ? "Show as chart" : "Show as table";
+  if (asTable) {
+    $("chart").replaceChildren(el("div", { class: "scroll" }, el("table", { class: "matrix" },
+      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Query"), ...ids.map((m) => el("th", { scope: "col" }, label(m))))),
+      el("tbody", {}, ...queries.map((q) => el("tr", {},
+        el("th", { scope: "row" }, el("button", { class: "link", onclick: () => select(q) }, q)),
+        ...ids.map((m) => el("td", {}, outcome(find(q, m))))))))));
+    return;
+  }
+  const top = Math.max(2, ...current.results.map((r) => r.speedup));
+  const ticks = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 10000];
+  const end = ticks.find((t) => t >= top) || top;
+  const at = (n) => 100 * Math.log(Math.max(n, 1)) / Math.log(end);
+  const shown = ticks.filter((t) => t <= end);
+  const place = shown.map((t) => `${at(t)}% 0 / 1px 100% no-repeat`);
+  const list = el("ul", { class: "legend" },
+    ...(ids.length > 1 ? ids.map((m) => el("li", {}, el("span", { class: "key", style: { "--c": color(m) } }), label(m))) : []),
+    el("li", { class: "note" }, el("span", { class: "key hollow" }), "no accepted change"));
+  const axis = el("div", { class: "axis", "aria-hidden": "true" }, el("span"),
+    el("span", { class: "plot" }, ...shown.map((t) => el("span", { style: { left: at(t) + "%" } }, t + "x"))), el("span"));
+  const rows = queries.map((q) => {
+    const found = ids.map((m) => find(q, m));
+    const best = Math.max(...found.map((r) => r ? r.speedup : 1));
+    const lanes = ids.map((m, i) => {
+      const r = found[i], lane = el("span", { class: "lane", style: { "--c": color(m) } });
+      if (!r) return lane;
+      if (r.error && !r.accepted) lane.append(el("em", {}, "error"));
+      else lane.append(el("i", { style: { width: at(r.speedup) + "%" } }));
+      lane.append(el("b", { class: r.accepted ? "" : "none", style: { left: at(r.speedup) + "%" } }));
+      return lane;
+    });
+    const plot = el("span", { class: "plot" }, ...lanes);
+    plot.style.background = shown.map((t, i) => `linear-gradient(var(--rule), var(--rule)) ${place[i]}`).join(",");
+    const node = el("button", {
+      class: "row", "aria-pressed": String(q === query),
+      "aria-label": `${q}: ` + ids.map((m, i) => `${label(m)} ${outcome(found[i])}`).join("; "),
+      onclick: () => select(q), onmouseleave: hideTip, onblur: hideTip,
+      onmousemove: (e) => showTip(q, ids, found, e.clientX, e.clientY),
+      onfocus: (e) => { if (e.target.matches(":focus-visible")) { const b = e.target.getBoundingClientRect(); showTip(q, ids, found, b.left + b.width / 2, b.bottom - 8); } },
+    }, el("span", { class: "name" }, ...q.split("_").flatMap((part, i) => i ? ["_", el("wbr"), part] : [part])), plot, el("span", { class: "best" }, best > 1 ? times(best) : ""));
+    return node;
+  });
+  $("chart").replaceChildren(list, axis, ...rows);
+}
+
+function showTip(q, ids, found, x, y) {
+  const tip = $("tip");
+  tip.replaceChildren(el("strong", {}, q), ...ids.map((m, i) => el("div", {}, el("span", {}, label(m)), el("span", {}, outcome(found[i])))));
+  tip.hidden = false;
+  tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = Math.max(8, Math.min(y + 16, innerHeight - tip.offsetHeight - 8)) + "px";
+}
+function hideTip() { $("tip").hidden = true; }
+
+// ClickHouse reads whole granules of 8,192 rows, so rows read is best seen as granules.
+function granules(before, after) {
+  const unit = 8192 * Math.max(1, Math.ceil(before / 8192 / 640));
+  const all = Math.max(1, Math.ceil(before / unit)), on = Math.min(all, Math.max(1, Math.ceil(after / unit)));
+  const wide = 64, size = 8, gap = 2, high = Math.ceil(all / wide);
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${wide * (size + gap) - gap} ${high * (size + gap) - gap}`);
+  svg.setAttribute("class", "granules"); svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Rows read fell from ${count(before)} to ${count(after)}`);
+  for (let i = 0; i < all; i++) {
+    const rect = document.createElementNS(ns, "rect");
+    rect.setAttribute("x", (i % wide) * (size + gap)); rect.setAttribute("y", Math.floor(i / wide) * (size + gap));
+    rect.setAttribute("width", size); rect.setAttribute("height", size);
+    rect.setAttribute("class", i < on ? "on" : "off");
+    svg.append(rect);
+  }
+  return [svg, el("p", { class: "note" }, `Each square is ${count(unit)} rows. The query used to read all of them and now reads the filled ${on === 1 ? "one" : on}.`)];
+}
+
+function parts(c) {
+  const lines = [];
+  if (c.order_by) lines.push(`ORDER BY (${c.order_by})`);
+  if (c.projection) lines.push(`PROJECTION (${c.projection})`);
+  if (c.index_expression) lines.push(`INDEX (${c.index_expression}) TYPE ${c.index_type}`);
+  if (c.rewritten_sql) lines.push(c.rewritten_sql);
+  return lines.join("\n\n");
+}
+
+function copyButton(text) {
+  const button = el("button", { class: "link", onclick: async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; }
+    catch { button.textContent = "Select the text to copy it"; }
+    setTimeout(() => { button.textContent = "Copy"; }, 2000);
+  } }, "Copy");
+  return button;
+}
+
+function drawDetail(current) {
+  const own = current.results.filter((r) => r.query === query);
+  const r = own.find((x) => x.model === model) || own.reduce((a, b) => b.speedup > a.speedup ? b : a);
+  const out = [el("div", { class: "head" }, el("h2", {}, r.query))];
+  if (r.sql) out.push(el("pre", { class: "sql" }, r.sql));
+  if (own.length > 1) out.push(el("div", { class: "tabs", role: "group", "aria-label": "Tuned by" }, ...own.map((x) =>
+    el("button", { "aria-pressed": String(x === r), onclick: () => { model = x.model; draw(); } },
+      el("span", { class: "key", style: { "--c": color(x.model) } }), label(x.model)))));
+  const b = r.best;
+  out.push(el("p", { class: "outcome" }, b ? `${times(r.speedup)} faster with ${change(b.change)}` : "No accepted change"));
+  if (r.error) out.push(el("p", { class: "no" }, "This query stopped early: " + r.error));
+  if (b) {
+    if (b.rows_read.before > b.rows_read.after) out.push(...granules(b.rows_read.before, b.rows_read.after));
+    const fact = (name, value) => [el("dt", {}, name), el("dd", {}, value)];
+    out.push(el("dl", { class: "facts" },
+      ...fact("Time", `${b.milliseconds.before} ms before, ${b.milliseconds.after} ms after`),
+      ...fact("Rows read", `${count(b.rows_read.before)} before, ${count(b.rows_read.after)} after`),
+      ...fact("Data read", `${bytes(b.bytes_read.before)} before, ${bytes(b.bytes_read.after)} after`),
+      ...fact("Table size", b.storage_ratio > 1.005 ? `${b.storage_ratio.toFixed(2)}x the original` : "unchanged")));
+  }
+  if (r.summary && r.model !== "heuristic") out.push(el("p", { class: "summary" }, r.summary));
+  if (r.migration) out.push(el("div", { class: "head", style: { "margin": "26px 0 8px" } }, el("h3", { style: { margin: "0" } }, "SQL to apply"), copyButton(r.migration)),
+    el("pre", { class: "sql" }, r.migration), el("p", { class: "note", style: { "margin-top": "6px" } }, "Review it first. querytuner never runs this on your table."));
+  const tests = r.attempts || [];
+  out.push(el("h3", {}, tests.length ? "Tests" : "No tests were run"));
+  if (!tests.length && r.model === "heuristic") out.push(el("p", { class: "note" }, "None of the rules apply to this query."));
+  out.push(el("ol", { class: "tests" }, ...tests.map((t) => el("li", {},
+    el("div", { class: "line" }, el("span", {}, `${t.change[0].toUpperCase() + t.change.slice(1)}, ${times(t.speedup)}`),
+      el("span", { class: t.accepted ? "ok" : "no" }, t.accepted ? "✓ Accepted" : "✕ Rejected")),
+    t.candidate.rationale ? el("p", { class: "note" }, t.candidate.rationale) : null,
+    ...t.reasons.map((reason) => el("p", {}, reason[0].toUpperCase() + reason.slice(1) + ".")),
+    ...t.regressions.map((line) => el("p", { class: "note" }, line)),
+    el("details", {}, el("summary", {}, "Show the change"), el("pre", { class: "sql" }, parts(t.candidate)))))));
+  if (r.failed_attempts) out.push(el("p", { class: "note" }, `${plural(r.failed_attempts, "more test")} could not be built.`));
+  $("detail").replaceChildren(...out);
+}
+
+function select(q) {
+  query = q; draw();
+  if (matchMedia("(max-width: 1180px)").matches) $("detail").scrollIntoView({ block: "start" });
+}
+
+// Redraw a part only when what it shows has changed, so open sections and focus survive updates.
+function once(name, key, action) {
+  const text = JSON.stringify(key);
+  if (drawn[name] !== text) { drawn[name] = text; action(); }
+}
+
+function draw() {
+  const current = run();
+  $("table").textContent = data.title;
+  $("empty").hidden = Boolean(current) || Boolean(job && job.running);
+  $("content").hidden = !current;
+  once("runs", [runs.map((r) => [r.id, r.finished, r.summary.map((m) => m.model)]), current && current.id], () =>
+    $("runs").replaceChildren(...(runs.length ? runs.map((r) => el("li", {}, el("button", { "aria-current": r === current ? "true" : undefined, onclick: () => { runId = r.id; location.hash = "results"; draw(); } },
+      runName(r), el("span", { class: "mono" }, when(r.finished))))) : [el("li", { class: "note" }, "None yet")])));
+  if (!current) return;
+  if (!current.results.some((r) => r.query === query)) query = current.results[0].query;
+  const going = Boolean(job && job.running && job.run === current.id);
+  once("lead", [current.id, current.summary, going], () => { $("headline").textContent = headline(current.summary, going); drawModels(current.summary); });
+  once("chart", [current.id, current.results.map((r) => [r.query, r.model, r.speedup, r.error]), asTable], () => drawChart(current));
+  document.querySelectorAll(".row").forEach((row) => row.setAttribute("aria-pressed", String(row.querySelector(".name").textContent === query)));
+  once("detail", [current.id, model, current.results.filter((r) => r.query === query)], () => drawDetail(current));
+}
+
+const runName = (r) => {
+  const names = r.summary.map((m) => label(m.model)), first = names[0] === "Rules only" ? 1 : 0;
+  return names.length < 4 ? names.join(", ") : `${names.slice(0, first + 1).join(", ")} and ${names.length - first - 1} more`;
+};
+
+function route() {
+  const about = location.hash === "#about";
+  $("page-about").hidden = !about; $("page-results").hidden = about;
+  document.querySelectorAll(".bar nav a").forEach((a) => {
+    if ((a.hash === "#about") === about) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+$("view").addEventListener("click", () => { asTable = !asTable; draw(); });
+document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+
+if (live) {
+  const provider = (id) => providers.find((p) => p.id === id);
+  const send = async (path, body) => {
+    const reply = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Querytuner-Token": live.token }, body: JSON.stringify(body || {}) });
+    const result = await reply.json();
+    if (!reply.ok) throw new Error(result.error);
+    accept(result);
+    return result;
+  };
+  const accept = (state) => {
+    const wasRunning = job && job.running;
+    ({ runs, job, models, providers } = state);
+    if (job.running && runs.some((r) => r.id === job.run) && drawn.follow !== job.run) { drawn.follow = job.run; runId = job.run; }
+    if (!runs.some((r) => r.id === runId)) runId = runs.length ? runs[0].id : null;
+    drawJob(); drawKeys(); drawPicker(); draw();
+    if (job.running || wasRunning) schedule();
+  };
+  let timer = null;
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(poll, job.running ? 1500 : 500); };
+  const poll = async () => {
+    try { accept(await (await fetch("/api/state")).json()); }
+    catch { $("job").hidden = false; $("job-status").textContent = "The dashboard has closed. Start it again from the terminal, then reload this page."; $("stop").hidden = true; $("job-progress").hidden = true; }
+  };
+  const drawJob = () => {
+    const started = job.run !== null;
+    $("job").hidden = !started || hiddenJob === job.run;
+    $("new").disabled = job.running;
+    if (!started) return;
+    const saved = runs.find((r) => r.id === job.run), done = saved ? saved.results.length : 0;
+    $("job-status").textContent = job.running
+      ? (job.stopping ? "Stopping" : done ? `Running, ${done} of ${job.total} done` : "Preparing the tables")
+      : job.stopping ? `Stopped. ${plural(done, "result")} saved.`
+      : done === job.total ? "Finished" : `The run failed. ${plural(done, "result")} saved.`;
+    $("job-progress").hidden = !job.running; $("job-progress").max = job.total; $("job-progress").value = done;
+    $("stop").hidden = !job.running; $("stop").disabled = job.stopping;
+    $("job-hide").hidden = job.running;
+    const log = $("job-log"), low = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+    log.textContent = job.log.join("\n");
+    // Once a run has finished, the page shows the same results better.
+    log.hidden = !job.log.length || (!job.running && done === job.total);
+    if (low) log.scrollTop = log.scrollHeight;
+  };
+  // API keys
+  let keyFor = null;
+  const openKey = (id) => {
+    keyFor = id;
+    const p = provider(id);
+    $("key-title").textContent = `${p.label} API key`;
+    $("key-note").textContent = `Kept in memory until you close the dashboard, and sent only to ${p.label}. To keep it for next time, set ${p.key_env} in your terminal.`;
+    $("key-remove").hidden = p.key !== "added";
+    $("key-value").value = ""; $("key-problem").hidden = true;
+    $("key-dialog").showModal();
+  };
+  const saveKey = async (key) => {
+    try { await send("/api/key", { provider: keyFor, key }); $("key-dialog").close(); }
+    catch (error) { $("key-problem").textContent = "The key was not saved: " + error.message; $("key-problem").hidden = false; }
+    $("key-value").value = "";
+  };
+  $("key-form").addEventListener("submit", (e) => { e.preventDefault(); saveKey($("key-value").value); });
+  $("key-remove").addEventListener("click", () => saveKey(""));
+  const used = () => providers.filter((p) => p.key_env && p.id !== "custom" && (["anthropic", "openai", "google"].includes(p.id) || p.key || models.some((m) => m.provider === p.id)));
+  const drawKeys = () => once("keys", [providers, models.map((m) => m.provider)], () => $("keys").replaceChildren(...used().map((p) => el("li", {},
+    el("span", {}, p.label, el("span", { class: "mono" }, p.key === "added" ? "added here" : p.key === "terminal" ? "from terminal" : "no key")),
+    el("button", { class: "link", "aria-label": `${p.key ? "Change" : "Add"} ${p.label} key`, onclick: () => openKey(p.id) }, p.key ? "Change" : "Add key")))));
+
+  // Adding a model
+  $("model-provider").append(...providers.map((p) => el("option", { value: p.id }, p.label)));
+  $("model-provider").value = "openrouter";
+  const shapeModel = () => {
+    const p = provider($("model-provider").value), custom = p.id === "custom";
+    $("model-url-field").hidden = !custom; $("model-url").required = custom;
+    $("model-key-field").hidden = p.key === "none needed";
+    $("model-key").required = !custom && !p.key;
+    $("model-key-note").textContent = custom ? "Leave it empty if the server needs none. Kept in memory only."
+      : p.key ? `Leave it empty to use the ${p.label} key you already have.` : `Kept in memory until you close the dashboard, and sent only to ${p.label}.`;
+    $("model-names").replaceChildren();
+    $("model-found").textContent = "Write it as the provider does. The model has to support tools.";
+  };
+  $("model-provider").addEventListener("change", () => { $("model-key").value = ""; shapeModel(); });
+  const openModel = () => { $("model-form").reset(); $("model-provider").value = "openrouter"; $("model-problem").hidden = true; shapeModel(); $("model-dialog").showModal(); };
+  $("add-model").addEventListener("click", openModel); $("add-from-run").addEventListener("click", openModel);
+  const modelBody = () => ({ provider: $("model-provider").value, url: $("model-url").value, key: $("model-key").value });
+  $("model-find").addEventListener("click", async () => {
+    $("model-find").disabled = true; $("model-found").textContent = "Asking the provider";
+    try {
+      const { names } = await send("/api/find", modelBody());
+      $("model-names").replaceChildren(...names.map((n) => el("option", { value: n })));
+      $("model-found").textContent = names.length ? `Found ${plural(names.length, "model")}. Click the Model ID box and start typing to pick one.` : "The provider listed no models. You can still type the ID.";
+      $("model-name").focus();
+    } catch (error) { $("model-found").textContent = "Could not list the models: " + error.message; }
+    $("model-find").disabled = false;
+  });
+  $("model-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const a = $("price-in").value, b = $("price-out").value;
+    try {
+      if (Boolean(a) !== Boolean(b)) throw new Error("give both prices, or neither");
+      const { added } = await send("/api/model", { ...modelBody(), name: $("model-name").value, price: a ? [Number(a), Number(b)] : null });
+      chosen.add(added); drawn.picker = null; drawPicker(); refresh();
+      $("model-key").value = "";
+      $("model-dialog").close();
+      if (!$("dialog").open) open();
+    } catch (error) { $("model-problem").textContent = "The model was not added: " + error.message; $("model-problem").hidden = false; }
+  });
+
+  // Starting a run
+  const chosen = new Set(["heuristic"]);
+  const ready = (m) => m.provider === "custom" || Boolean(provider(m.provider).key);
+  const box = (name, value, text, on, off) => el("label", {}, el("input", { type: "checkbox", name, value, checked: on, disabled: off }), text);
+  const drawPicker = () => once("picker", [models, providers], () => {
+    models.forEach((m) => { if (!ready(m)) chosen.delete(m.id); });
+    const groups = providers.filter((p) => models.some((m) => m.provider === p.id));
+    $("pick-models").replaceChildren(
+      el("div", { class: "group" }, el("div", {}, "No AI"), el("div", { class: "checks" }, box("models", "heuristic", "Rules only", chosen.has("heuristic")))),
+      ...groups.map((p) => el("div", { class: "group" },
+        el("div", {}, p.label, p.key || p.id === "custom" ? null : el("br"), p.key || p.id === "custom" ? null : el("button", { type: "button", class: "link", "aria-label": `Add ${p.label} key`, onclick: () => openKey(p.id) }, "Add key")),
+        el("div", { class: "checks" }, ...models.filter((m) => m.provider === p.id).map((m) => box("models", m.id, m.label, chosen.has(m.id), !ready(m)))))));
+    refresh();
+  });
+  $("pick-queries").append(...live.queries.map((q) => box("queries", q, q, true)));
+  $("effort").append(...live.efforts.map((e) => el("option", { value: e, selected: e === live.effort }, e)));
+  $("attempts").value = live.attempts; $("attempts").max = live.max_attempts;
+  $("langfuse").textContent = live.langfuse_keys ? "Every step will be traced in Langfuse." : "Langfuse is off, because its keys are not set in the terminal.";
+  const picked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
+  function refresh() {
+    const ids = picked("models"), queries = picked("queries").length;
+    const paid = models.filter((m) => ids.includes(m.id) && !(m.price && m.price.every((n) => n === 0)));
+    const unknown = paid.filter((m) => !m.price), many = ids.length > live.max_models;
+    $("cost").hidden = !paid.length && !many;
+    $("cost").textContent = many ? `Choose at most ${live.max_models} to compare.` : `This uses paid API credit: up to ${$("attempts").value} tests for each of ${queries} ${queries === 1 ? "query" : "queries"}, with ${paid.map((m) => m.label).join(", ")}. Try one query first to see the cost.`
+      + (unknown.length ? ` The cost of ${unknown.map((m) => m.label).join(", ")} will show as unknown.` : "");
+    $("start").disabled = !ids.length || !queries || many;
+    $("all").textContent = queries ? "Clear all" : "Select all";
+    $("effort").disabled = !ids.some((id) => id !== "heuristic");
+  }
+  $("form").addEventListener("input", (e) => {
+    if (e.target.name === "models") { if (e.target.checked) chosen.add(e.target.value); else chosen.delete(e.target.value); }
+    refresh();
+  });
+  $("all").addEventListener("click", () => {
+    const on = !picked("queries").length;
+    document.querySelectorAll('input[name="queries"]').forEach((i) => { i.checked = on; }); refresh();
+  });
+  const open = () => { if (job.running) return; $("problem").hidden = true; refresh(); $("dialog").showModal(); };
+  $("actions").hidden = false; $("keys-section").hidden = false;
+  $("new").addEventListener("click", open); $("first").addEventListener("click", open);
+  addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || e.target.closest("input, select, textarea")) return;
+    e.preventDefault(); open();
+  });
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("start").disabled = true;
+    try {
+      hiddenJob = null;
+      await send("/api/start", { queries: picked("queries"), models: picked("models"), effort: $("effort").value, attempts: Number($("attempts").value) });
+      $("dialog").close(); location.hash = "results";
+    } catch (error) { $("problem").textContent = "The run did not start: " + error.message; $("problem").hidden = false; }
+    refresh();
+  });
+  $("stop").addEventListener("click", () => send("/api/stop").catch(poll));
+  $("job-hide").addEventListener("click", () => { hiddenJob = job.run; drawJob(); });
+  drawJob(); drawKeys(); drawPicker();
+  if (job.running) schedule();
+}
+if (data.demo) {
+  $("demo").hidden = false; $("source").hidden = false;
+  $("repo").href = data.demo; $("install").href = data.demo + "#quick-start";
+}
+route();
+draw();
+</script>
+</body>
+</html>

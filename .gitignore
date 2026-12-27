@@ -1,0 +1,22 @@
+# Embedded ClickHouse data, and output from your own runs
+.querytuner/
+/results/
+/workload/
+/site/
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+
+# Local config and editors
+.env
+.idea/
+.vscode/
+.DS_Store

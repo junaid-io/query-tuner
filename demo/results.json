@@ -1,0 +1,875 @@
+[
+  {
+    "query": "tenant_week",
+    "model": "heuristic",
+    "accepted": true,
+    "speedup": 4.38,
+    "best": {
+      "accepted": true,
+      "reasons": [],
+      "change": "projection",
+      "speedup": 4.38,
+      "milliseconds": {
+        "before": 14.02,
+        "after": 3.2
+      },
+      "rows_read": {
+        "before": 5000000,
+        "after": 8192
+      },
+      "bytes_read": {
+        "before": 73403480,
+        "after": 79672
+      },
+      "storage_ratio": 1.96,
+      "regressions": [],
+      "candidate": {
+        "rationale": "Projection sorted by the filter columns tenant_id, ts",
+        "projection": "SELECT * ORDER BY tenant_id, ts"
+      }
+    },
+    "attempts": [
+      {
+        "accepted": false,
+        "reasons": [
+          "the speedup is within timing noise"
+        ],
+        "change": "skip index",
+        "speedup": 1.21,
+        "milliseconds": {
+          "before": 17.95,
+          "after": 14.85
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 5000000
+        },
+        "bytes_read": {
+          "before": 73403480,
+          "after": 73271432
+        },
+        "storage_ratio": 1.0,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Skip index on the filter column tenant_id",
+          "index_expression": "tenant_id",
+          "index_type": "bloom_filter(0.01)"
+        }
+      },
+      {
+        "accepted": true,
+        "reasons": [],
+        "change": "projection",
+        "speedup": 4.38,
+        "milliseconds": {
+          "before": 14.02,
+          "after": 3.2
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 8192
+        },
+        "bytes_read": {
+          "before": 73403480,
+          "after": 79672
+        },
+        "storage_ratio": 1.96,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Projection sorted by the filter columns tenant_id, ts",
+          "projection": "SELECT * ORDER BY tenant_id, ts"
+        }
+      },
+      {
+        "accepted": false,
+        "reasons": [
+          "other queries in the workload got worse"
+        ],
+        "change": "sorting key",
+        "speedup": 4.16,
+        "milliseconds": {
+          "before": 12.79,
+          "after": 3.08
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 8192
+        },
+        "bytes_read": {
+          "before": 73008608,
+          "after": 53972
+        },
+        "storage_ratio": 0.96,
+        "regressions": [
+          "session_replay: reads 3.0x the rows, takes 0.9x the time",
+          "event_range: reads 610.4x the rows, takes 5.3x the time"
+        ],
+        "candidate": {
+          "rationale": "Sort the table by the filter columns tenant_id, ts",
+          "order_by": "tenant_id, ts, event_id"
+        }
+      }
+    ],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 15.2,
+    "finished": "2026-12-27T06:38:37+00:00",
+    "summary": "Projection sorted by the filter columns tenant_id, ts",
+    "error": null,
+    "sql": "SELECT toDate(ts) AS day, count() AS events, uniqExact(user_id) AS users\nFROM demo.events\nWHERE tenant_id = 42 AND ts >= '2026-02-01 00:00:00' AND ts < '2026-02-08 00:00:00'\nGROUP BY day ORDER BY day",
+    "migration": "ALTER TABLE `demo`.`events` ADD PROJECTION tuned (SELECT * ORDER BY tenant_id, ts);\nALTER TABLE `demo`.`events` MATERIALIZE PROJECTION tuned;"
+  },
+  {
+    "query": "user_timeline",
+    "model": "heuristic",
+    "accepted": true,
+    "speedup": 5.44,
+    "best": {
+      "accepted": true,
+      "reasons": [],
+      "change": "projection",
+      "speedup": 5.44,
+      "milliseconds": {
+        "before": 13.9,
+        "after": 2.55
+      },
+      "rows_read": {
+        "before": 5196608,
+        "after": 16384
+      },
+      "bytes_read": {
+        "before": 64707402,
+        "after": 194059
+      },
+      "storage_ratio": 1.959,
+      "regressions": [],
+      "candidate": {
+        "rationale": "Projection sorted by the filter columns user_id",
+        "projection": "SELECT * ORDER BY user_id"
+      }
+    },
+    "attempts": [
+      {
+        "accepted": true,
+        "reasons": [],
+        "change": "skip index",
+        "speedup": 1.5,
+        "milliseconds": {
+          "before": 11.45,
+          "after": 7.65
+        },
+        "rows_read": {
+          "before": 5196608,
+          "after": 466944
+        },
+        "bytes_read": {
+          "before": 64707402,
+          "after": 8324970
+        },
+        "storage_ratio": 1.032,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Skip index on the filter column user_id",
+          "index_expression": "user_id",
+          "index_type": "bloom_filter(0.01)"
+        }
+      },
+      {
+        "accepted": true,
+        "reasons": [],
+        "change": "projection",
+        "speedup": 5.44,
+        "milliseconds": {
+          "before": 13.9,
+          "after": 2.55
+        },
+        "rows_read": {
+          "before": 5196608,
+          "after": 16384
+        },
+        "bytes_read": {
+          "before": 64707402,
+          "after": 194059
+        },
+        "storage_ratio": 1.959,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Projection sorted by the filter columns user_id",
+          "projection": "SELECT * ORDER BY user_id"
+        }
+      },
+      {
+        "accepted": false,
+        "reasons": [
+          "other queries in the workload got worse"
+        ],
+        "change": "sorting key",
+        "speedup": 5.05,
+        "milliseconds": {
+          "before": 11.02,
+          "after": 2.18
+        },
+        "rows_read": {
+          "before": 5196608,
+          "after": 16384
+        },
+        "bytes_read": {
+          "before": 64707402,
+          "after": 194056
+        },
+        "storage_ratio": 0.959,
+        "regressions": [
+          "session_replay: reads 3.0x the rows, takes 1.4x the time",
+          "event_range: reads 610.4x the rows, takes 5.6x the time"
+        ],
+        "candidate": {
+          "rationale": "Sort the table by the filter columns user_id",
+          "order_by": "user_id, event_id"
+        }
+      }
+    ],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 15.6,
+    "finished": "2026-12-27T06:38:52+00:00",
+    "summary": "Projection sorted by the filter columns user_id",
+    "error": null,
+    "sql": "SELECT ts, event_type, url, event_id\nFROM demo.events\nWHERE user_id = 42007\nORDER BY ts DESC, event_id LIMIT 50",
+    "migration": "ALTER TABLE `demo`.`events` ADD PROJECTION tuned (SELECT * ORDER BY user_id);\nALTER TABLE `demo`.`events` MATERIALIZE PROJECTION tuned;"
+  },
+  {
+    "query": "daily_revenue",
+    "model": "heuristic",
+    "accepted": true,
+    "speedup": 3.37,
+    "best": {
+      "accepted": true,
+      "reasons": [],
+      "change": "projection",
+      "speedup": 3.37,
+      "milliseconds": {
+        "before": 16.95,
+        "after": 5.03
+      },
+      "rows_read": {
+        "before": 5000000,
+        "after": 507904
+      },
+      "bytes_read": {
+        "before": 65000000,
+        "after": 6602752
+      },
+      "storage_ratio": 1.977,
+      "regressions": [],
+      "candidate": {
+        "rationale": "Projection sorted by the filter columns event_type",
+        "projection": "SELECT * ORDER BY event_type"
+      }
+    },
+    "attempts": [
+      {
+        "accepted": false,
+        "reasons": [
+          "speedup 0.99x is below the required 1.2x"
+        ],
+        "change": "skip index",
+        "speedup": 0.99,
+        "milliseconds": {
+          "before": 18.79,
+          "after": 19.0
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 5000000
+        },
+        "bytes_read": {
+          "before": 65000000,
+          "after": 65000000
+        },
+        "storage_ratio": 1.0,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Skip index on the filter column event_type",
+          "index_expression": "event_type",
+          "index_type": "bloom_filter(0.01)"
+        }
+      },
+      {
+        "accepted": true,
+        "reasons": [],
+        "change": "projection",
+        "speedup": 3.37,
+        "milliseconds": {
+          "before": 16.95,
+          "after": 5.03
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 507904
+        },
+        "bytes_read": {
+          "before": 65000000,
+          "after": 6602752
+        },
+        "storage_ratio": 1.977,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Projection sorted by the filter columns event_type",
+          "projection": "SELECT * ORDER BY event_type"
+        }
+      },
+      {
+        "accepted": false,
+        "reasons": [
+          "other queries in the workload got worse"
+        ],
+        "change": "sorting key",
+        "speedup": 3.6,
+        "milliseconds": {
+          "before": 17.58,
+          "after": 4.88
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 507904
+        },
+        "bytes_read": {
+          "before": 65000000,
+          "after": 6602752
+        },
+        "storage_ratio": 0.976,
+        "regressions": [
+          "event_range: reads 4.0x the rows, takes 1.1x the time"
+        ],
+        "candidate": {
+          "rationale": "Sort the table by the filter columns event_type",
+          "order_by": "event_type, event_id"
+        }
+      }
+    ],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 12.8,
+    "finished": "2026-12-27T06:39:05+00:00",
+    "summary": "Projection sorted by the filter columns event_type",
+    "error": null,
+    "sql": "SELECT toDate(ts) AS day, sum(revenue) AS revenue, count() AS orders\nFROM demo.events\nWHERE event_type = 'purchase'\nGROUP BY day ORDER BY day",
+    "migration": "ALTER TABLE `demo`.`events` ADD PROJECTION tuned (SELECT * ORDER BY event_type);\nALTER TABLE `demo`.`events` MATERIALIZE PROJECTION tuned;"
+  },
+  {
+    "query": "monthly_country",
+    "model": "heuristic",
+    "accepted": false,
+    "speedup": 1.0,
+    "best": null,
+    "attempts": [],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 0.0,
+    "finished": "2026-12-27T06:39:05+00:00",
+    "summary": "No rule helped.",
+    "error": null,
+    "sql": "SELECT country, count() AS events, avg(duration_ms) AS avg_ms\nFROM demo.events\nWHERE toYYYYMM(ts) = 202602\nGROUP BY country ORDER BY country"
+  },
+  {
+    "query": "tenant_top_urls",
+    "model": "heuristic",
+    "accepted": true,
+    "speedup": 4.81,
+    "best": {
+      "accepted": true,
+      "reasons": [],
+      "change": "projection",
+      "speedup": 4.81,
+      "milliseconds": {
+        "before": 26.77,
+        "after": 5.56
+      },
+      "rows_read": {
+        "before": 5000000,
+        "after": 40960
+      },
+      "bytes_read": {
+        "before": 109881209,
+        "after": 900112
+      },
+      "storage_ratio": 1.954,
+      "regressions": [],
+      "candidate": {
+        "rationale": "Projection sorted by the filter columns tenant_id, event_type",
+        "projection": "SELECT * ORDER BY tenant_id, event_type"
+      }
+    },
+    "attempts": [
+      {
+        "accepted": false,
+        "reasons": [
+          "speedup 0.98x is below the required 1.2x"
+        ],
+        "change": "skip index",
+        "speedup": 0.98,
+        "milliseconds": {
+          "before": 27.89,
+          "after": 28.49
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 5000000
+        },
+        "bytes_read": {
+          "before": 109881209,
+          "after": 109881209
+        },
+        "storage_ratio": 1.0,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Skip index on the filter column tenant_id",
+          "index_expression": "tenant_id",
+          "index_type": "bloom_filter(0.01)"
+        }
+      },
+      {
+        "accepted": true,
+        "reasons": [],
+        "change": "projection",
+        "speedup": 4.81,
+        "milliseconds": {
+          "before": 26.77,
+          "after": 5.56
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 40960
+        },
+        "bytes_read": {
+          "before": 109881209,
+          "after": 900112
+        },
+        "storage_ratio": 1.954,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Projection sorted by the filter columns tenant_id, event_type",
+          "projection": "SELECT * ORDER BY tenant_id, event_type"
+        }
+      },
+      {
+        "accepted": false,
+        "reasons": [
+          "other queries in the workload got worse"
+        ],
+        "change": "sorting key",
+        "speedup": 5.17,
+        "milliseconds": {
+          "before": 28.15,
+          "after": 5.45
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 40960
+        },
+        "bytes_read": {
+          "before": 109881209,
+          "after": 900079
+        },
+        "storage_ratio": 0.949,
+        "regressions": [
+          "session_replay: reads 2.5x the rows, takes 1.5x the time",
+          "event_range: reads 452.4x the rows, takes 5.8x the time"
+        ],
+        "candidate": {
+          "rationale": "Sort the table by the filter columns tenant_id, event_type",
+          "order_by": "tenant_id, event_type, event_id"
+        }
+      }
+    ],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 13.4,
+    "finished": "2026-12-27T06:39:18+00:00",
+    "summary": "Projection sorted by the filter columns tenant_id, event_type",
+    "error": null,
+    "sql": "SELECT url, count() AS views\nFROM demo.events\nWHERE tenant_id = 7 AND event_type = 'view'\nGROUP BY url ORDER BY views DESC, url LIMIT 20",
+    "migration": "ALTER TABLE `demo`.`events` ADD PROJECTION tuned (SELECT * ORDER BY tenant_id, event_type);\nALTER TABLE `demo`.`events` MATERIALIZE PROJECTION tuned;"
+  },
+  {
+    "query": "session_replay",
+    "model": "heuristic",
+    "accepted": true,
+    "speedup": 3.38,
+    "best": {
+      "accepted": true,
+      "reasons": [],
+      "change": "skip index",
+      "speedup": 3.38,
+      "milliseconds": {
+        "before": 19.23,
+        "after": 5.68
+      },
+      "rows_read": {
+        "before": 5016384,
+        "after": 73728
+      },
+      "bytes_read": {
+        "before": 94503962,
+        "after": 1090926
+      },
+      "storage_ratio": 1.034,
+      "regressions": [],
+      "candidate": {
+        "rationale": "Skip index on the filter column session_id",
+        "index_expression": "session_id",
+        "index_type": "bloom_filter(0.01)"
+      }
+    },
+    "attempts": [
+      {
+        "accepted": true,
+        "reasons": [],
+        "change": "skip index",
+        "speedup": 3.38,
+        "milliseconds": {
+          "before": 19.23,
+          "after": 5.68
+        },
+        "rows_read": {
+          "before": 5016384,
+          "after": 73728
+        },
+        "bytes_read": {
+          "before": 94503962,
+          "after": 1090926
+        },
+        "storage_ratio": 1.034,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Skip index on the filter column session_id",
+          "index_expression": "session_id",
+          "index_type": "bloom_filter(0.01)"
+        }
+      },
+      {
+        "accepted": true,
+        "reasons": [],
+        "change": "projection",
+        "speedup": 4.75,
+        "milliseconds": {
+          "before": 19.14,
+          "after": 4.03
+        },
+        "rows_read": {
+          "before": 5016384,
+          "after": 24576
+        },
+        "bytes_read": {
+          "before": 94503962,
+          "after": 385663
+        },
+        "storage_ratio": 1.988,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Projection sorted by the filter columns session_id",
+          "projection": "SELECT * ORDER BY session_id"
+        }
+      },
+      {
+        "accepted": false,
+        "reasons": [
+          "other queries in the workload got worse"
+        ],
+        "change": "sorting key",
+        "speedup": 1.85,
+        "milliseconds": {
+          "before": 20.74,
+          "after": 11.24
+        },
+        "rows_read": {
+          "before": 5016384,
+          "after": 10008192
+        },
+        "bytes_read": {
+          "before": 94503962,
+          "after": 84122479
+        },
+        "storage_ratio": 0.988,
+        "regressions": [
+          "event_range: reads 610.4x the rows, takes 5.1x the time"
+        ],
+        "candidate": {
+          "rationale": "Sort the table by the filter columns session_id",
+          "order_by": "session_id, event_id"
+        }
+      }
+    ],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 18.6,
+    "finished": "2026-12-27T06:39:37+00:00",
+    "summary": "Skip index on the filter column session_id",
+    "error": null,
+    "sql": "SELECT ts, event_type, url, event_id\nFROM demo.events\nWHERE session_id = (\n    SELECT min(session_id) FROM demo.events WHERE event_id < 100000000000000)\nORDER BY ts, event_id",
+    "migration": "ALTER TABLE `demo`.`events` ADD INDEX tuned_index (session_id) TYPE bloom_filter(0.01) GRANULARITY 1;\nALTER TABLE `demo`.`events` MATERIALIZE INDEX tuned_index;"
+  },
+  {
+    "query": "url_latency",
+    "model": "heuristic",
+    "accepted": true,
+    "speedup": 14.71,
+    "best": {
+      "accepted": true,
+      "reasons": [],
+      "change": "projection",
+      "speedup": 14.71,
+      "milliseconds": {
+        "before": 24.61,
+        "after": 1.67
+      },
+      "rows_read": {
+        "before": 5000000,
+        "after": 8192
+      },
+      "bytes_read": {
+        "before": 85920684,
+        "after": 19859
+      },
+      "storage_ratio": 1.928,
+      "regressions": [],
+      "candidate": {
+        "rationale": "Projection sorted by the filter columns url",
+        "projection": "SELECT * ORDER BY url"
+      }
+    },
+    "attempts": [
+      {
+        "accepted": true,
+        "reasons": [],
+        "change": "skip index",
+        "speedup": 2.32,
+        "milliseconds": {
+          "before": 24.38,
+          "after": 10.52
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 1056768
+        },
+        "bytes_read": {
+          "before": 85920684,
+          "after": 20175418
+        },
+        "storage_ratio": 1.025,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Skip index on the filter column url",
+          "index_expression": "url",
+          "index_type": "bloom_filter(0.01)"
+        }
+      },
+      {
+        "accepted": true,
+        "reasons": [],
+        "change": "projection",
+        "speedup": 14.71,
+        "milliseconds": {
+          "before": 24.61,
+          "after": 1.67
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 8192
+        },
+        "bytes_read": {
+          "before": 85920684,
+          "after": 19859
+        },
+        "storage_ratio": 1.928,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Projection sorted by the filter columns url",
+          "projection": "SELECT * ORDER BY url"
+        }
+      },
+      {
+        "accepted": false,
+        "reasons": [
+          "other queries in the workload got worse"
+        ],
+        "change": "sorting key",
+        "speedup": 14.16,
+        "milliseconds": {
+          "before": 24.55,
+          "after": 1.73
+        },
+        "rows_read": {
+          "before": 5000000,
+          "after": 8192
+        },
+        "bytes_read": {
+          "before": 85920684,
+          "after": 19859
+        },
+        "storage_ratio": 0.927,
+        "regressions": [
+          "session_replay: reads 3.0x the rows, takes 1.4x the time",
+          "event_range: reads 610.4x the rows, takes 5.3x the time"
+        ],
+        "candidate": {
+          "rationale": "Sort the table by the filter columns url",
+          "order_by": "url, event_id"
+        }
+      }
+    ],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 16.6,
+    "finished": "2026-12-27T06:39:54+00:00",
+    "summary": "Projection sorted by the filter columns url",
+    "error": null,
+    "sql": "SELECT count() AS hits, avg(duration_ms) AS avg_ms, max(duration_ms) AS max_ms\nFROM demo.events\nWHERE url = '/products/12345'",
+    "migration": "ALTER TABLE `demo`.`events` ADD PROJECTION tuned (SELECT * ORDER BY url);\nALTER TABLE `demo`.`events` MATERIALIZE PROJECTION tuned;"
+  },
+  {
+    "query": "buyers_activity",
+    "model": "heuristic",
+    "accepted": false,
+    "speedup": 1.0,
+    "best": null,
+    "attempts": [
+      {
+        "accepted": false,
+        "reasons": [
+          "speedup 0.88x is below the required 1.2x"
+        ],
+        "change": "skip index",
+        "speedup": 0.88,
+        "milliseconds": {
+          "before": 28.43,
+          "after": 32.46
+        },
+        "rows_read": {
+          "before": 15000000,
+          "after": 15000000
+        },
+        "bytes_read": {
+          "before": 149996048,
+          "after": 149996952
+        },
+        "storage_ratio": 1.0,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Skip index on the filter column tenant_id",
+          "index_expression": "tenant_id",
+          "index_type": "bloom_filter(0.01)"
+        }
+      },
+      {
+        "accepted": false,
+        "reasons": [
+          "speedup 0.92x is below the required 1.2x"
+        ],
+        "change": "projection",
+        "speedup": 0.92,
+        "milliseconds": {
+          "before": 27.21,
+          "after": 29.47
+        },
+        "rows_read": {
+          "before": 15000000,
+          "after": 10106496
+        },
+        "bytes_read": {
+          "before": 149996048,
+          "after": 91277952
+        },
+        "storage_ratio": 1.949,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Projection sorted by the filter columns tenant_id, user_id, event_type",
+          "projection": "SELECT * ORDER BY tenant_id, user_id, event_type"
+        }
+      },
+      {
+        "accepted": false,
+        "reasons": [
+          "speedup 1.11x is below the required 1.2x"
+        ],
+        "change": "sorting key",
+        "speedup": 1.11,
+        "milliseconds": {
+          "before": 27.84,
+          "after": 24.99
+        },
+        "rows_read": {
+          "before": 15000000,
+          "after": 10106496
+        },
+        "bytes_read": {
+          "before": 149996048,
+          "after": 91270832
+        },
+        "storage_ratio": 0.949,
+        "regressions": [],
+        "candidate": {
+          "rationale": "Sort the table by the filter columns tenant_id, user_id, event_type",
+          "order_by": "tenant_id, user_id, event_type, event_id"
+        }
+      }
+    ],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 10.7,
+    "finished": "2026-12-27T06:40:04+00:00",
+    "summary": "No rule helped.",
+    "error": null,
+    "sql": "SELECT count() AS events\nFROM demo.events\nWHERE tenant_id = 3 AND user_id IN (\n    SELECT user_id FROM demo.events WHERE event_type = 'purchase')"
+  },
+  {
+    "query": "distinct_users",
+    "model": "heuristic",
+    "accepted": false,
+    "speedup": 1.0,
+    "best": null,
+    "attempts": [],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 0.2,
+    "finished": "2026-12-27T06:40:04+00:00",
+    "summary": "No rule helped.",
+    "error": null,
+    "sql": "SELECT count() AS users\nFROM (SELECT DISTINCT tenant_id, user_id FROM demo.events\n      WHERE toDate(ts) >= '2026-03-01')"
+  },
+  {
+    "query": "hourly_traffic",
+    "model": "heuristic",
+    "accepted": false,
+    "speedup": 1.0,
+    "best": null,
+    "attempts": [],
+    "failed_attempts": 0,
+    "turns": 0,
+    "tokens": {},
+    "cost_usd": 0.0,
+    "seconds": 0.2,
+    "finished": "2026-12-27T06:40:05+00:00",
+    "summary": "No rule helped.",
+    "error": null,
+    "sql": "SELECT toStartOfHour(ts) AS hour, event_type, count() AS events\nFROM demo.events\nGROUP BY hour, event_type ORDER BY hour, event_type"
+  }
+]
