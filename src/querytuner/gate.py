@@ -25,6 +25,8 @@ class Limits:
     runs: int = 5
     regression_runs: int = 3
     min_speedup: float = 1.2
+    # The usual time of a change has to beat the best time of the original.
+    beat_fastest: bool = True
     max_storage_ratio: float = 2.5
     # Another query counts as worse if it reads far more rows, whatever the clock says. Rows read
     # do not change between runs or machines; the time of a query that takes 2 ms does.
@@ -178,7 +180,7 @@ class Gate:
             reasons.append(
                 f"speedup {verdict.speedup:.2f}x is below the required {self.limits.min_speedup}x"
             )
-        elif after.seconds >= before.fastest:
+        elif self.limits.beat_fastest and after.seconds >= before.fastest:
             reasons.append("the speedup is within timing noise")
         if storage_ratio > self.limits.max_storage_ratio:
             reasons.append(

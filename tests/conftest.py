@@ -24,7 +24,7 @@ def gate(db):
     sandbox = Sandbox(db, "demo", "events")
     sandbox.setup()
     # Whether a change reads less data is deterministic; how much faster it is
-    # on a busy machine is not. The speed rule has its own test.
-    limits = Limits(runs=3, min_speedup=0.0)
+    # on a busy machine is not. The speed rules have their own tests.
+    limits = Limits(runs=3, min_speedup=0.0, beat_fastest=False)
     yield Gate(db, sandbox, DEMO_WORKLOAD, SqlPolicy.from_database(db), limits)
     sandbox.cleanup()

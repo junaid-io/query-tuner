@@ -76,6 +76,17 @@ def test_hard_coded_answer_is_rejected(gate, db):
     assert verdict.reasons == ["the rewrite gives a wrong result on a different set of rows"]
 
 
+def test_a_speedup_within_the_noise_is_rejected(gate, monkeypatch):
+    monkeypatch.setattr(gate, "limits", Limits())
+    rewrite = Candidate(rewritten_sql=gate.workload["event_range"])
+    same = gate._run(gate.workload["event_range"], BASE)
+    before = Measurement(seconds=0.020, fastest=0.010, rows_read=100, bytes_read=100)
+    for seconds, reasons in [(0.012, ["the speedup is within timing noise"]), (0.009, [])]:
+        after = dataclasses.replace(before, seconds=seconds, fastest=seconds)
+        monkeypatch.setattr(gate, "compare", lambda *_, a=after: (before, a, same, same))
+        assert gate.evaluate("event_range", rewrite).reasons == reasons
+
+
 def test_storage_and_speed_limits(gate, monkeypatch):
     strict = dataclasses.replace(gate.limits, max_storage_ratio=1.1, min_speedup=1e6)
     monkeypatch.setattr(gate, "limits", strict)
@@ -186,5 +197,5 @@ HAND_WRITTEN = {
 @pytest.mark.parametrize("name", HAND_WRITTEN)
 def test_every_query_can_be_improved(gate, name):
     verdict = gate.evaluate(name, HAND_WRITTEN[name])
-    assert not [reason for reason in verdict.reasons if "timing" not in reason], verdict.reasons
+    assert verdict.accepted, verdict.reasons
     assert verdict.after.rows_read < verdict.before.rows_read / 2
