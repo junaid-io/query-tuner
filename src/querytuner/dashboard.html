@@ -5,11 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>querytuner</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23222220'/%3E%3Cg fill='%236b6b66'%3E%3Cpath d='M13 6h6v6h-6zM20 6h6v6h-6zM6 13h6v6H6zM13 13h6v6h-6zM20 13h6v6h-6zM6 20h6v6H6zM13 20h6v6h-6zM20 20h6v6h-6z'/%3E%3C/g%3E%3Cpath d='M6 6h6v6H6z' fill='%23f4ff80'/%3E%3C/svg%3E">
+<script>
+// Light or dark follows the device until the reader picks one. Set before the page is drawn.
+const theme = (() => {
+  const key = "querytuner-theme", root = document.documentElement, device = matchMedia("(prefers-color-scheme: dark)");
+  const system = () => (device.matches ? "dark" : "light");
+  let picked = null;
+  try { picked = localStorage.getItem(key); } catch { /* storage is off: the choice lasts until the page closes */ }
+  const apply = () => {
+    root.dataset.theme = ["light", "dark"].includes(picked) ? picked : system();
+    dispatchEvent(new Event("themechange"));
+  };
+  device.addEventListener("change", apply);
+  apply();
+  return {
+    get name() { return root.dataset.theme; },
+    get other() { return root.dataset.theme === "dark" ? "light" : "dark"; },
+    toggle() {
+      picked = this.other === system() ? null : this.other;  // back to the device's own setting: follow it again
+      try { if (picked) localStorage.setItem(key, picked); else localStorage.removeItem(key); } catch { /* as above */ }
+      apply();
+    },
+  };
+})();
+</script>
 <style>
 @font-face { font-family: "Familjen Grotesk"; src: url("__FONT_DISPLAY__") format("woff2"); font-weight: 400 700; }
 @font-face { font-family: "Geist Mono"; src: url("__FONT_MONO__") format("woff2"); font-weight: 100 900; }
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --frame: #ebebe6; --paper: #f6f6f3; --raised: #ffffff; --rule: #cfcfc9; --ink: #222220; --body: #3d3d38; --muted: #66665f;
   --button: #222220; --on-button: #f6f6f3; --cap: #3d3d38; --mark: rgb(244 255 128 / .85); --hatch: rgb(108 103 96 / .13);
   --good: #17691f; --bad: #a92a22; --unread: #dcdcd5; --rules: #8b8b83;
@@ -18,13 +42,12 @@
   --text: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --code: "Geist Mono", "Cascadia Code", Consolas, Menlo, monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --frame: #191917; --paper: #222220; --raised: #2b2b28; --rule: #44443e; --ink: #f1f1ec; --body: #d5d5ce; --muted: #a3a39b;
-    --button: #f1f1ec; --on-button: #222220; --cap: #cfcfc9; --mark: rgb(196 210 60 / .3); --hatch: rgb(255 255 240 / .06);
-    --good: #6fd07a; --bad: #ff928a; --unread: #3a3a35; --rules: #96968e;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --frame: #191917; --paper: #222220; --raised: #2b2b28; --rule: #44443e; --ink: #f1f1ec; --body: #d5d5ce; --muted: #a3a39b;
+  --button: #f1f1ec; --on-button: #222220; --cap: #cfcfc9; --mark: rgb(196 210 60 / .3); --hatch: rgb(255 255 240 / .06);
+  --good: #6fd07a; --bad: #ff928a; --unread: #3a3a35; --rules: #96968e;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--frame); color: var(--body); font: 14.5px/1.55 var(--text); }
@@ -58,6 +81,10 @@ select, input:not([type="checkbox"]) { width: 100%; border: 1px solid var(--rule
 .bar nav a { color: var(--muted); text-decoration: none; line-height: 56px; border-bottom: 2px solid transparent; }
 .bar nav a:hover { color: var(--ink); }
 .bar nav a[aria-current] { color: var(--ink); border-bottom-color: var(--ink); }
+
+.theme.button { padding: 5px; }
+.theme svg { width: 18px; height: 18px; display: block; }
+:root[data-theme="light"] .sun, :root[data-theme="dark"] .moon { display: none; }
 
 .demo { padding: 9px 18px; border-bottom: 1px solid var(--rule); background: var(--paper); color: var(--body); }
 .demo span { font: 600 14.5px/1.5 var(--display); color: var(--ink); background: linear-gradient(var(--mark), var(--mark)); padding: 1px 7px; margin-right: 6px; }
@@ -205,14 +232,18 @@ input[type="checkbox"] { accent-color: var(--ink); width: 16px; height: 16px; ma
   .models td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 118px; }
 }
 @media (max-width: 520px) { .cells, .pair, .group { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .wide { display: none; } }
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="brand"><svg viewBox="0 0 21 21" aria-hidden="true"><g fill="currentColor"><rect width="6" height="6"/><g opacity=".28"><rect x="7.5" width="6" height="6"/><rect x="15" width="6" height="6"/><rect y="7.5" width="6" height="6"/><rect x="7.5" y="7.5" width="6" height="6"/><rect x="15" y="7.5" width="6" height="6"/><rect y="15" width="6" height="6"/><rect x="7.5" y="15" width="6" height="6"/><rect x="15" y="15" width="6" height="6"/></g></g></svg><h1 style="font:inherit">querytuner</h1></div>
   <nav aria-label="Pages"><a href="#results">Results</a><a href="#about">About</a></nav>
-  <div id="actions" hidden><button class="button main" id="new">New run <kbd aria-hidden="true">N</kbd></button></div>
-  <div id="source" hidden><a class="button main" id="repo">View on GitHub</a></div>
+  <div>
+    <button type="button" class="button theme" id="theme"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+    <span id="actions" hidden><button class="button main" id="new">New run <kbd aria-hidden="true">N</kbd></button></span>
+    <span id="source" hidden><a class="button main" id="repo"><span class="wide">View on </span>GitHub</a></span>
+  </div>
 </header>
 <p class="demo" id="demo" hidden><span>Demo</span> A read-only copy with saved results from a real run on made-up data. To start runs, compare AI models and tune your own queries, <a id="install">install querytuner</a>.</p>
 <div class="shell">
@@ -355,6 +386,11 @@ let runs = data.runs, job = live ? live.job : null;
 let models = live ? live.models : [], providers = live ? live.providers : [];
 let runId = runs.length ? runs[0].id : null, query = null, model = null, asTable = false, hiddenJob = null;
 const drawn = {};
+
+function labelTheme() { const text = `Switch to ${theme.other} mode`; $("theme").setAttribute("aria-label", text); $("theme").title = text; }
+$("theme").addEventListener("click", () => theme.toggle());
+addEventListener("themechange", labelTheme);
+labelTheme();
 
 // Everything goes in as text, never as HTML: a model writes some of it.
 function el(tag, props = {}, ...children) {
